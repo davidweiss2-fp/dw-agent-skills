@@ -11,9 +11,8 @@ description: >-
 
 Keep one PR merge-ready. User gives a **full PR URL** (e.g. `https://github.com/org/repo/pull/123`).
 
-An agent with a goal waits on CI by running this watcher (`--run watch-for-new`): one
-call holds until a real event (comment, CI failure, conflict), including while the PR is
-a draft. It does not merge and does not mark the PR ready.
+One `watch-for-new` call holds until a real event (comment, CI failure, conflict),
+including while the PR is a draft. It does not merge and does not mark the PR ready.
 
 ## Start
 
