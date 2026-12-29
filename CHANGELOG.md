@@ -6,6 +6,8 @@ All notable changes to dw-agent-skills. This project follows semantic versioning
 
 ### Changed
 
+- **dw-flow is shorter; review checks the plan, not the void.** The four gates stay, with fewer words and conditions inside them (goal/progress/state rituals compressed, bot-nit and cleanup rules merged and shortened, design-review pass dropped as a Plan-gate blocker). Review is now plan-aware conformance: the implementing parent fixes in-plan findings silently, and added scope or open questions are raised to the dev to decide instead of being fixed or expanded. The deleted `references/playbook.md` pointers are gone.
+- **dw-pr-ready starts a new flow for product-impacting fixes.** When a Bugbot comment or failing test/CI demands a fix that changes user-visible behavior, an API/data contract, or anything beyond the PR's agreed plan, the agent stops fixing inline and re-enters `dw-flow` on that product change. In-plan bugfixes and test/lint/CI-only fixes stay inline.
 - No skill change. This merge is the signal for checking the local marketplace checkout sync.
 - **Prefer dw-flow.** With the plugin enabled, agents start `dw-flow` when no skill has run. A direction change re-walks the flow internally, checks that reading with the user, grills an open decision, and otherwise waits for approval of the next steps. The rule names every plugin skill, including the user-invoked ones, and suggests those by slash command instead of calling them.
 
