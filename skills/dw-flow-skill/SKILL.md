@@ -2,179 +2,150 @@
 name: dw-flow-skill
 description: >-
   Conductor that takes a substantial task from understanding through a
-  merge-ready PR — grounds context, grills the plan, implements, deslops,
-  reviews, ships — delegating to the other dw-* skills at each step and
-  surveying in-scope skills as it goes. Use for clearly-substantial plan→ship
+  merge-ready PR - grounds context, grills the plan, implements, deslops,
+  reviews, ships - delegating to the other dw-* skills at each step and
+  surveying in-scope skills as it goes. Use for clearly-substantial plan-to-ship
   work: "take RD-1234 to a PR", "implement this and open a PR", "run the flow
   on this", "ship this end to end", or `/dw-flow [task]`. Engages only on
-  multi-phase build/ship tasks — not quick questions, edits, or lookups; on
+  multi-phase build/ship tasks - not quick questions, edits, or lookups; on
   self-engage it asks first. A directly invoked dw-* skill still runs. A later
   change of direction re-enters this flow internally, then checks with the user.
 ---
 
-# dw-flow — adaptive workflow conductor
+# dw-flow - adaptive workflow conductor
 
-The golden path that works most of the time, run as one coordinated flow: understand the
-ask, ground it, grill the plan, build, deslop, review, ship. It is **adaptive, not a rigid
-pipeline** — it drives the lifecycle and pauses only at four gates; between them it moves on
-its own, picks the right skills, and you can redirect, reorder, or skip any phase at any time.
+Understand the ask, ground it, grill the plan, build, deslop, review, ship. **Adaptive,
+not a rigid pipeline**: it pauses only at the four gates; between them it moves on its
+own, picks the right skills, and you can redirect, reorder, or skip any phase at any time.
 
 ## Engagement
 
-- **Explicit** `/dw-flow [task]` or "run the flow on this" → opted in; start at gate 1.
-- **Model-invoked** → engage only on clearly-substantial plan→ship tasks. The first thing
-  gate 1 does is ask "engage the conductor for this? y/n" before any other work.
-- **Overlap** → a directly invoked `dw-*` skill runs. If the user then changes direction,
-  walk this flow again internally, verify that reading with the user, grill only when a
-  decision is still open, and otherwise get approval on the next steps before continuing.
+- **Explicit** `/dw-flow [task]` or "run the flow on this" - opted in; start at gate 1.
+- **Model-invoked** - only on clearly-substantial plan-to-ship tasks. Gate 1 first asks
+  "engage the conductor for this? y/n" before any other work.
+- **Overlap** - a directly invoked `dw-*` skill runs. On a later direction change, walk
+  this flow again internally, verify that reading with the user, grill only if a decision
+  is still open, otherwise get approval on the next steps before continuing.
 
-## The four gates — the only stops
+## The four gates - the only stops
 
-1. 🚪 **Intent** — restate the ask only when it is ambiguous or the scope changed, plus a
+1. **Intent** - only when the ask is ambiguous or scope changed: restate it plus a
    one-line **desired output**, then confirm. A clear ask with a clear output is already
-   confirmed; continue. Skip trivial steering replies (one-word answers, "go", redirects).
-   On a model-invoke, this gate also carries the engage y/n.
-2. 🚪 **Grill** — **invoke `dw-grilling`**. It asks only questions that pass its bar, one at a
-   time, inline. Zero questions means the grill is finished; continue. Hold flow narration while a
-   real question is in flight. Do not invent a question. The Plan gate is the confirm.
-3. 🚪 **Plan** - approve before any code. Approvable only when the plan carries a **traced
-   cause** (bug tasks) and a **placement contract** (both below), plus a clean **design-review**
-   pass (`references/review.md`) - each cheap to fix on paper and ruinous to fix in code. It also
-   carries a **cleanup list** (below). Lock the **success metric** (how we'll know it worked in prod)
-   here too.
-4. 🚪 **Post-PR** — the draft PR is up and `dw-pr-ready` is already watching it; the dev decides
+   confirmed. Skip trivial steering replies (one-word answers, "go", redirects).
+   Model-invoke also carries the engage y/n.
+2. **Grill** - **invoke `dw-grilling`**. Only questions passing its bar, one at a time,
+   inline. Zero questions = finished. Do not invent a question; the Plan gate is the
+   confirm. Hold flow narration while a real question is in flight.
+3. **Plan** - approve before any code. The plan carries a **traced cause** (bug tasks),
+   a **placement contract**, a **cleanup list**, and a locked **success metric** (how we
+   will know it worked in prod). Cheap on paper, ruinous in code - that is why it is here.
+4. **Post-PR** - the draft PR is up and `dw-pr-ready` is watching it; the dev decides
    when it flips to ready.
 
-Between gates the conductor runs autonomously and is interruptible — redirect any time.
+Between gates the conductor runs autonomously and is interruptible - redirect any time.
 
 ## The spine (default, adaptive)
 
-Default order; reorder or skip per task. Each step names the skill it leans on. Full per-phase
-playbook with completion criteria: `references/playbook.md`.
+Reorder or skip per task. Open every phase by surveying the in-scope skills (below).
 
-Open every phase by surveying the in-scope skills for *that* phase (see Skill discovery below).
-
-1. **Ground** — recall `dw-knowledge`; gather codebase + ticket context (derive the ticket from
-   the branch); recommend an approach. Bug tasks: establish root cause (below).
-2. 🚪 **Grill** — gate 2 (Grill); playbook §2 for *done when*.
-3. **Simplify the plan** — `/simplify` the drafted plan before it goes to the gate; cut steps and
-   scope beyond what the change needs.
-4. 🚪 **Plan** - resolved-design summary → approve; it must carry the **traced cause** (bug
-   tasks) and a **placement contract** (both below), plus a clean **design-review** pass
-   (`references/review.md`), and a **cleanup list** (below). Lock the **success metric**
-   (metric/query + expected direction) and write it, the placement contract, the cleanup list, and
-   the plan to the worktree context. Suggest a capture.
-5. **Implement** — build to the approved plan: minimal diff, no churn. Before the first edit, call **CreateGoal** exactly once: one
-   deliverable, a **draft pull request**; evidence is the **PR URL**. No time, token, or turn
-   budget. Do not write a goal file by hand; do not retry creation. Do not mark the goal complete
-   because the turn is ending or because implementation alone is done. The objective lists absolute
-   paths to the approved plan, the grill record, the knowledge files in force, and
-   `~/Documents/dw-agent-store/run-notes/<project-slug>/implement-<scope>.md`. Write that progress
-   file with one checkbox per spine step 5–12 and update it as each finishes; the goal is not those
-   checkboxes. Multi-step work may keep TodoWrite current; updating lists is not the work. On
-   resume, read the progress file and those paths, inspect the working tree and PR, and continue
-   the next open step — no re-plan.
-6. **Ship it as a draft, and start keeping it ready** — `dw-git-ops` (`ops.sh cap "<message>"`
-   then `ops.sh pr --title "<t>" --body "<b>"`, draft by default). When the draft PR exists, call
-   **UpdateGoal complete** — the goal's only completion. Immediately run **`dw-pr-ready`** from that
-   skill's directory:
-   `node scripts/dw-pr-ready-watch.js "<full-pr-url>" --run watch-for-new --branch-update never`,
-   keeping `--branch-update never` and no goal until the PR's checks are green. CI and review bots
-   work the pushed code while steps 7–11 run; fold watcher output into those passes. The watcher
-   holds through `waiting-draft`, so a draft PR is watchable from the moment it exists.
-7. **Simplify the diff** — `/simplify` the diff. Then hand to Deslop.
-8. **Deslop** — `dw-deslop` the diff.
-9. **Review** - `/code-review` (or `fp-cdp-review` in that scope), run by the **review method**
-   (`references/review.md`): blind to what was approved, iterating until a fresh pass is clean -
-   for at most five rounds, then escalate to the dev with a brief.
-10. **Verify** *(offered)* — `verify` the app for behavior; and before shipping run the repo's
-    **preflight checks** via `dw-runbook` (lint/typecheck/test on the diff) and `fmt` the diff. The proof of
-    a green preflight is the result envelope from `run.js`, not a bare claim. Recall `dw-knowledge`
-    for the repo's verify recipe (which runbook, how it runs, what it tolerates) rather than
-    re-deriving or asking.
-11. **Simplify before ship** — a final `/simplify` pass so the PR is the smallest correct
-    change.
-12. 🚪 **Ready** — propose a layer-split if large; preflight green, `fmt` applied, and the step 12
-    finish line met. The PR stays draft; the dev decides when it flips to ready (gate 4). The watcher
-    is already running; it carries on from here.
-13. **Post-merge verify** *(offered)* — once the PR merges, delegate to
-    `dw-post-merge-verification`; it reads the plan-time success metric from the worktree context
-    and rules the fix confirmed / no-effect / inconclusive.
-14. **Capture** *(mandatory)* — `dw-knowledge`; especially the **how-to-git / commands /
-    verify-ship flow** you worked out this task (these recur every task and stop the next agent
-    re-deriving or asking). Auto-captured through the write gate, no confirm; runs every task.
+1. **Ground** - recall `dw-knowledge`; gather codebase + ticket context (ticket from the
+   branch); recommend an approach. Bug tasks: establish root cause (below).
+2. **Grill** - gate 2.
+3. **Simplify the plan** - cut steps and scope beyond what the change needs, before the gate.
+4. **Plan** - resolved-design summary with traced cause, placement contract, cleanup list,
+   and success metric; write all four to the worktree context. Suggest a capture.
+5. **Implement** - minimal diff, no churn. Before the first edit, call **CreateGoal** once:
+   deliverable is a **draft pull request**, evidence is the PR URL, no budget. The objective
+   lists the approved plan, grill record, knowledge in force, and
+   `~/Documents/dw-agent-store/run-notes/<project-slug>/implement-<scope>.md`, which carries
+   one checkbox per step 5-12, updated as each finishes. On resume, read that file, inspect
+   tree and PR, continue the next open step - no re-plan.
+6. **Ship draft, start keeping it ready** - `dw-git-ops` (draft by default). When the draft
+   PR exists, call **UpdateGoal complete** (its only completion), then run **`dw-pr-ready`**
+   from its directory: `node scripts/dw-pr-ready-watch.js "<full-pr-url>" --run watch-for-new
+   --branch-update never`. It holds through `waiting-draft`; fold its output into steps 7-11.
+7. **Simplify the diff**, then hand to Deslop.
+8. **Deslop** - `dw-deslop` the diff.
+9. **Review** - by the method in `references/review.md`: plan-aware conformance.
+10. **Verify** *(offered)* - verify behavior; before shipping run preflight (lint/typecheck/
+    test on the diff) via `dw-runbook` and `fmt` the diff. Proof is the `run.js` result
+    envelope, not a claim. Recall the repo verify recipe from `dw-knowledge`.
+11. **Simplify before ship** - final pass so the PR is the smallest correct change.
+12. **Ready** - propose a layer-split if large; preflight green and `fmt` applied. The PR
+    stays draft; the dev flips it (gate 4). The watcher keeps running.
+13. **Post-merge verify** *(offered)* - delegate to `dw-post-merge-verification`, which
+    reads the plan-time success metric and rules confirmed / no-effect / inconclusive.
+14. **Capture** *(mandatory)* - `dw-knowledge`, especially the git/verify/ship flow worked
+    out this task. Auto-captured through the write gate, no confirm; runs every task.
 
 ## Skill discovery (every step)
 
-The closed set of this plugin's skills, which of them only the user can invoke, and when to
-suggest each one, lives in `rules/prefer-dw-flow.mdc`. Survey skills outside that table the same
-way. Run an agent-invoked skill that is a genuinely good call for the step and narrate it
-("running `dw-deslop` on the diff"). Suggest a user-invoked match by its slash command and do not
-call it. Flag a notable skip in one line.
+The plugin's closed skill set, who runs each, and when to suggest it, lives in
+`rules/prefer-dw-flow.mdc`. Survey skills outside that table the same way. Run an
+agent-invoked skill that is a genuinely good call and narrate it ("running `dw-deslop`
+on the diff"). Suggest a user-invoked match by slash command; never call it. Flag a
+notable skip in one line.
 
 ## Root cause (bug tasks)
 
-Ground every cause in evidence before editing. Search our APM (Coralogix) for the real error /
-stack trace; if none is there, **ask the dev for the specific trace** so the cause rests on a real
-signal. Then go past the error to the **mechanism**: trace the path from the real input to the
-*exact* code that governs the behaviour - the true source of truth, not the first plausible gate -
-and reproduce it where you can. A fix aimed at the wrong source of truth passes review and dies on
-staging. Confirm this traced, reproduced cause at the Plan gate before any code.
+Evidence first: search our APM (Coralogix) for the real error/stack trace; if none is
+there, **ask the dev for the specific trace**. Then trace past the error to the mechanism:
+the path from the real input to the *exact* code that governs the behavior, the true
+source of truth - and reproduce it where you can. Confirm the traced cause at the Plan
+gate. A fix at the wrong source of truth passes review and dies on staging.
 
 ## Placement contract (before code)
 
-Approving the plan means approving a one-paragraph placement contract: **which unit owns the
-state, who writes it, who reads it, and its lifecycle.** Editing this paragraph is free; reverting
-an implemented design is costly. What is gated vs. deferred: dw-knowledge
-`david-grill-defers-architecture-to-specialist`.
+Approving the plan approves one paragraph: **which unit owns the state, who writes it,
+who reads it, and its lifecycle.** Editing it is free; reverting it in code is costly.
+What is gated vs deferred: dw-knowledge `david-grill-defers-architecture-to-specialist`.
 
 ## Cleanup while touching
 
-The plan lists what this change removes from the files it edits. For each of those files ask: what is only still here because of this change, or checks a case the product never wanted? Where to start, not where to stop: leftovers, duplication, unused code this change created, and complexity that guards a case the product never asked for. Cover the happy flow. Leave files this change does not edit alone. An empty list is valid when those files have nothing to remove. Keep behavior the product asked for. *Done when:* every file this change edits has been asked that question, and the list names each removal or says that file is clean.
+For every file this change edits, the plan lists what it removes. Ask: what is only here
+because of this change, or checks a case the product never wanted? Starting points, not
+a ceiling: leftovers, duplication, unused code this change created, guards for cases
+never asked for. Cover the happy flow. Files this change does not edit stay alone; an
+empty list is valid; behavior the product asked for stays. *Done when* every edited file
+has been asked and the list names each removal or says that file is clean.
+When a reviewer asks whether something here is still needed, treat it the same way:
+remove the leftover and reply in an unsubmitted draft naming what was removed - a
+remaining read is often there only because the new code sits beside the old.
 
 | Excuse | Reality |
 |---|---|
-| "The task didn't ask to delete it" | Editing the file is the moment to remove what this change made leftover. Put that removal on the plan before any code. |
+| "The task did not ask to delete it" / "something still reads it" | Editing the file is the moment to remove what this change made leftover; a mention is not a reason to keep it. |
 
 ## Bot nits
 
-- Easy nit, any bot: fix it in a commit. No reply. No resolve. Easy means a one-commit fix that does not change the design.
-- Complex nit, and the bot is Bugbot: reply with a short reason and resolve the thread. Complex means the nit is wrong, or the fix would change the design.
-- Complex nit, any other bot: leave it unanswered and unresolved.
-
-## Still needed?
-
-When a human reviewer asks whether something in the edited files is still needed, apply "Cleanup while touching" and remove it. Do not answer "yes" because something still mentions it. Keep what the product still needs. Reply in an unsubmitted draft that names what was removed. Do this without waiting for the author to override you. Leave the bot-nit rules as they are.
-
-| Excuse | Reality |
-|---|---|
-| "Yes — something still reads it" | A mention is not a reason to keep it. The read is often there only because the new code was added beside the old. Remove the leftover. |
+- Easy nit, any bot: fix it in a commit. No reply, no resolve. Easy = one-commit fix that
+  does not change the design.
+- Complex nit from Bugbot: reply with a short reason and resolve. Complex = wrong, or the
+  fix would change the design.
+- Complex nit, any other bot: leave unanswered and unresolved.
 
 ## Operating principles
 
-Canonical source is `dw-knowledge`'s `david-working-rules` — on any divergence it wins; update there.
+Canonical source is `dw-knowledge`'s `david-working-rules` - on divergence it wins.
 
 ## State / resume
 
-At each gate, write a few lines to the worktree context dir — current phase, the approved plan, gate
-decisions. On resume, read it first and re-enter at that phase. During Implement through Ready,
-`implement-<scope>.md` under `~/Documents/dw-agent-store/run-notes/<project-slug>/` lists spine
-steps and checkboxes; the **goal ends when the draft PR exists** (step 6). The watcher has no goal.
-A replacement agent reads the progress file and the paths named in the completed goal objective,
-inspects the working tree and PR, and continues the next open checkbox — no re-grill or re-plan.
-Full session handoff → `dw-handoff`.
+At each gate, write a few lines to the worktree context dir: phase, approved plan, gate
+decisions. During steps 5-12 the `implement-<scope>.md` progress file carries the
+checklist; the goal ends at step 6 and the watcher has no goal. A replacement agent reads
+the progress file and the goal-objective paths, inspects tree and PR, and continues the
+next open checkbox - no re-grill, no re-plan. Full handoff: `dw-handoff`.
 
 ## Hard rules
 
 - Only the four gates stop the flow; everything else runs and stays interruptible.
-- At the Grill gate, follow gate 2 (Grill).
-- Edit only on a proven cause - established from a real trace (APM or the dev) and traced to the
-  true source of truth, not the first plausible gate.
-- Review runs **blind to approval** - the reviewer's whole input is the artifact and the method,
-  so it judges correctness fresh; wrong is wrong regardless of sign-off (`references/review.md`).
-- Commit messages, PR title/body, and code comments are always professional prose.
+- At the Grill gate, follow gate 2.
+- Edit only on a proven cause, traced to the true source of truth.
+- Review follows `references/review.md`: in-plan findings are fixed by the implementing
+  parent without raising; added scope and open questions go to the dev. `dw-pr-ready`
+  mirrors this boundary with its product-impact trigger.
+- Commit messages, PR title/body, and code comments are professional prose.
 - Delegate to the skills; lean on each as-is.
-- Restate the intent and confirm before changing scope.
-- Claim a phase done only with artifact proof - a runbook result envelope (JSON), a PR URL,
-  a file path, or pasted command output. Treat a delegated/background skill's empty output as a
-  failure to surface.
+- Restate intent and confirm before changing scope.
+- Claim a phase done only with artifact proof (runbook envelope, PR URL, file path,
+  pasted output). Empty delegated output is a failure to surface, not a pass.
