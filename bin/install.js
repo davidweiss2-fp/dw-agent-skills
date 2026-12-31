@@ -200,6 +200,7 @@ function hookKeys(groups) {
 
 // Additive merge: append our entries to each event array, dedupe by hook identity
 // (exact command string, or exact prompt text), never clobber foreign entries.
+// Writes only outside --dry-run.
 function mergeHooksIntoSettings(settingsPath, entries, {dryRun} = {}) {
 	const settings = fs.existsSync(settingsPath) ? JSON.parse(fs.readFileSync(settingsPath, 'utf8')) : {};
 	if (!settings || typeof settings !== 'object' || Array.isArray(settings)) throw new Error('settings is not a JSON object');
