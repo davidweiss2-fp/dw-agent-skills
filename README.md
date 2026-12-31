@@ -22,7 +22,7 @@ curl -fsSL https://raw.githubusercontent.com/davidweiss2-fp/dw-agent-skills/main
 ```
 
 Installed as a Claude Code plugin, the suite's hooks (knowledge auto-recall, runbook hint,
-handoff nudge) wire automatically. A non-plugin install merges them into `settings.json`
+handoff nudge, POC scope-gate prompt hook) wire automatically. A non-plugin install merges them into `settings.json`
 additively; pass `--no-hooks` to skip. See [INSTALL.md](INSTALL.md) for details.
 
 ## Rule
@@ -76,7 +76,7 @@ All durable stores (knowledge, runbooks, deslop rules, run notes, handoffs) live
 **dw-agent store** - `DW_STORE_ROOT` or `~/Documents/dw-agent-store/` - so they survive a
 machine or Claude Code reinstall. `node bin/dw.js migrate` moves a legacy `~/.claude` layout
 there once and leaves symlinks behind; `node bin/dw.js paths` prints the resolved locations.
-The plugin's hooks (`bin/dw-hook.js`, one dispatcher for every event) auto-recall knowledge
+The plugin's command hooks (`bin/dw-hook.js`, one dispatcher for every event) auto-recall knowledge
 on each prompt and on tool failures, surface runbook hints on Bash commands, and inject the
 knowledge indexes at session start - see `skills/dw-knowledge-skill/references/recall-hook.md`.
 

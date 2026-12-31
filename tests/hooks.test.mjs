@@ -8,25 +8,30 @@ import {fileURLToPath} from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '..');
-const EVENTS = ['SessionStart', 'PreCompact'];
+const EVENTS = ['SessionStart', 'PreCompact', 'PreToolUse'];
 
 const config = JSON.parse(readFileSync(join(ROOT, 'hooks', 'hooks.json'), 'utf8'));
 
-// Flatten the event map into [{event, matcher, command}], asserting the
-// documented plugin shape: {hooks: {Event: [{matcher?, hooks: [{type, command}]}]}}.
-function flattenCommands(cfg) {
+// Flatten the event map into [{event, matcher, ...hook}], asserting the
+// documented plugin shape: {hooks: {Event: [{matcher?, hooks: [{type, ...}]}]}}.
+function flattenHooks(cfg) {
 	const out = [];
 	for (const [event, entries] of Object.entries(cfg.hooks)) {
 		assert.ok(Array.isArray(entries), `${event} maps to an array`);
 		for (const entry of entries) {
 			assert.ok(Array.isArray(entry.hooks), `${event} entry has a hooks array`);
 			for (const h of entry.hooks) {
-				assert.equal(h.type, 'command', `${event} hook is type command`);
-				out.push({event, matcher: entry.matcher, command: h.command});
+				out.push({event, matcher: entry.matcher, ...h});
 			}
 		}
 	}
 	return out;
+}
+
+// Command hooks route through the dispatcher; prompt hooks (the scope-gate POC)
+// carry no command and are asserted separately below.
+function flattenCommands(cfg) {
+	return flattenHooks(cfg).filter((h) => h.type === 'command');
 }
 
 // Resolve a hook command's plugin-rooted script path against the repo root and
@@ -40,7 +45,7 @@ function parseCommand(command) {
 }
 
 describe('hooks/hooks.json shape', () => {
-	it('declares only the two plugin hook events that earn their tokens', () => {
+	it('declares only the plugin hook events that earn their tokens', () => {
 		assert.deepEqual(Object.keys(config.hooks).sort(), [...EVENTS].sort());
 	});
 
@@ -55,6 +60,29 @@ describe('hooks/hooks.json shape', () => {
 			const {script} = parseCommand(command);
 			assert.ok(existsSync(script), `script exists: ${script}`);
 		}
+	});
+});
+
+describe('scope-gate prompt hook (POC)', () => {
+	const promptHooks = flattenHooks(config).filter((h) => h.type === 'prompt');
+
+	it('registers one PreToolUse prompt hook on edit tools', () => {
+		assert.equal(promptHooks.length, 1);
+		const [hook] = promptHooks;
+		assert.equal(hook.event, 'PreToolUse');
+		assert.equal(hook.matcher, 'Edit|Write|MultiEdit');
+	});
+
+	it('feeds the block reason back to the agent, with a short timeout', () => {
+		const [hook] = promptHooks;
+		assert.equal(hook.continueOnBlock, true);
+		assert.equal(hook.timeout, 10);
+	});
+
+	it('judges the hook input and asks whose call it is', () => {
+		const [hook] = promptHooks;
+		assert.match(hook.prompt, /\$ARGUMENTS/);
+		assert.match(hook.prompt, /Is that your call\?/);
 	});
 });
 

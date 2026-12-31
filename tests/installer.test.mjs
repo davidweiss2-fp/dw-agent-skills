@@ -157,4 +157,27 @@ describe('hook settings merge', () => {
 			fs.rmSync(dir, {recursive: true, force: true});
 		}
 	});
+
+	it('prompt entries dedupe by prompt text and remove cleanly', () => {
+		const promptEntries = {
+			PreToolUse: [{matcher: 'Edit|Write', hooks: [{type: 'prompt', prompt: 'judge the edit', timeout: 10, continueOnBlock: true}]}],
+		};
+		const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dw-settings-'));
+		const file = path.join(dir, 'settings.json');
+		fs.writeFileSync(file, JSON.stringify({
+			hooks: {PreToolUse: [{matcher: 'Write', hooks: [{type: 'prompt', prompt: 'a foreign prompt hook'}]}]},
+		}));
+		try {
+			const first = mergeHooksIntoSettings(file, promptEntries, {dryRun: false});
+			assert.equal(first.added, 1);
+			assert.equal(mergeHooksIntoSettings(file, promptEntries, {dryRun: false}).added, 0, 'second merge adds nothing');
+			const res = removeHooksFromSettings(file, promptEntries, {dryRun: false});
+			assert.equal(res.removed, 1);
+			const written = JSON.parse(fs.readFileSync(file, 'utf8'));
+			const prompts = written.hooks.PreToolUse.flatMap((g) => g.hooks.map((h) => h.prompt));
+			assert.deepEqual(prompts, ['a foreign prompt hook'], 'foreign prompt hook remains, ours gone');
+		} finally {
+			fs.rmSync(dir, {recursive: true, force: true});
+		}
+	});
 });

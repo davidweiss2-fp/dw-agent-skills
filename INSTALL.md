@@ -48,19 +48,29 @@ Under the hood:
 The plugin ships one hook dispatcher (`bin/dw-hook.js`) wired to two events in
 `hooks/hooks.json`: SessionStart and PreCompact. SessionStart injects the knowledge
 indexes once per session. PreCompact injects a handoff nudge only when the session is
-about to be summarized. Prompt recall, runbook hints, and per-tool recall stay in the
-dispatcher for a hand-wired hook, and are not registered, because firing them on every
-prompt or tool call burns tokens. PreCompact has no `hookSpecificOutput` branch, so its
-nudge travels as `systemMessage` alone.
+about to be summarized. A POC scope-gate prompt hook also registers on PreToolUse
+(`Edit|Write|MultiEdit`, timeout 10): an isolated side-call judges each edit before it
+lands and blocks only high-confidence protected-configuration or check-weakening edits,
+feeding the reason back so the agent asks whose call it is. Prompt recall, runbook
+hints, and per-tool recall stay in the dispatcher for a hand-wired hook, and are not
+registered, because firing them on every prompt or tool call burns tokens; the scope
+gate accepts that cost on edits only, as the POC question. PreCompact has no
+`hookSpecificOutput` branch, so its nudge travels as `systemMessage` alone.
 
 - **Claude Code as a plugin** - the plugin registers these itself on enable; the installer
   changes no settings.
 - **Claude Code without the plugin** - the installer merges the same entries into
-  `~/.claude/settings.json` additively: it appends to each event array, dedupes by exact
-  command string, and never touches foreign entries.
+  `~/.claude/settings.json` additively: it appends to each event array, dedupes by hook
+  identity (exact command string, or exact prompt text for prompt hooks), and never
+  touches foreign entries.
 - **Cursor / Codex / Windsurf** - no settings-file hooks today; the installer prints the manual
   wiring docs (`dw-knowledge-skill/references/recall-hook.md`,
-  `dw-runbook-skill/references/hook.md`, and the nudge script path).
+  `dw-runbook-skill/references/hook.md`, and the nudge script path). For the POC scope
+  gate in Cursor, add a `preToolUse` prompt hook (matcher `Write`, `timeout: 10`,
+  `failClosed: false`) to `~/.cursor/hooks.json` with the same policy text as the
+  `PreToolUse` entry in `hooks/hooks.json`; Cursor prompt hooks return the same
+  `{ok, reason}` decision and a block arrives as deny-with-reason. Keep the two prompt
+  texts in sync.
 
 Pass `--no-hooks` to skip wiring. `--uninstall` removes exactly the entries the installer added.
 
