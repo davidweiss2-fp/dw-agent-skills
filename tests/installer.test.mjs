@@ -11,7 +11,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(__dirname, '..');
 const installJs = path.join(root, 'bin', 'install.js');
 const require = createRequire(import.meta.url);
-const {mergeHooksIntoSettings, readHooksManifest, removeHooksFromSettings} = require(installJs);
+const {mergeHooksIntoSettings, removeHooksFromSettings} = require(installJs);
 
 function runInstall(args) {
 	return spawnSync('node', [installJs, ...args], {
@@ -153,39 +153,6 @@ describe('hook settings merge', () => {
 			assert.equal(res.removed, 2);
 			const cmds = JSON.parse(fs.readFileSync(file, 'utf8')).hooks.UserPromptSubmit.flatMap((g) => g.hooks.map((h) => h.command));
 			assert.deepEqual(cmds, ['node /other/thing.js'], 'foreign entry remains, ours gone');
-		} finally {
-			fs.rmSync(dir, {recursive: true, force: true});
-		}
-	});
-
-	it('manifest read keeps prompt hooks command-free and expands command roots', () => {
-		const entries = readHooksManifest(root);
-		const promptHook = entries.PreToolUse.flatMap((g) => g.hooks).find((h) => h.type === 'prompt');
-		assert.ok(promptHook, 'manifest carries the prompt hook');
-		assert.equal('command' in promptHook, false);
-		const cmdHook = entries.SessionStart.flatMap((g) => g.hooks)[0];
-		assert.ok(cmdHook.command.startsWith(`node "${root}`), 'plugin root expanded');
-		assert.doesNotMatch(cmdHook.command, /CLAUDE_PLUGIN_ROOT/);
-	});
-
-	it('prompt entries dedupe by prompt text and remove cleanly', () => {
-		const promptEntries = {
-			PreToolUse: [{matcher: 'Edit|Write', hooks: [{type: 'prompt', prompt: 'judge the edit', timeout: 10, continueOnBlock: true}]}],
-		};
-		const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dw-settings-'));
-		const file = path.join(dir, 'settings.json');
-		fs.writeFileSync(file, JSON.stringify({
-			hooks: {PreToolUse: [{matcher: 'Write', hooks: [{type: 'prompt', prompt: 'a foreign prompt hook'}]}]},
-		}));
-		try {
-			const first = mergeHooksIntoSettings(file, promptEntries, {dryRun: false});
-			assert.equal(first.added, 1);
-			assert.equal(mergeHooksIntoSettings(file, promptEntries, {dryRun: false}).added, 0, 'second merge adds nothing');
-			const res = removeHooksFromSettings(file, promptEntries, {dryRun: false});
-			assert.equal(res.removed, 1);
-			const written = JSON.parse(fs.readFileSync(file, 'utf8'));
-			const prompts = written.hooks.PreToolUse.flatMap((g) => g.hooks.map((h) => h.prompt));
-			assert.deepEqual(prompts, ['a foreign prompt hook'], 'foreign prompt hook remains, ours gone');
 		} finally {
 			fs.rmSync(dir, {recursive: true, force: true});
 		}

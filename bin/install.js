@@ -170,37 +170,27 @@ function readHooksManifest(repoRoot) {
 		if (!Array.isArray(groups)) continue;
 		entries[event] = groups.map((group) => ({
 			...group,
-			hooks: (Array.isArray(group.hooks) ? group.hooks : []).map((h) => (h && typeof h.command === 'string'
-				? {...h, command: h.command.replaceAll('${CLAUDE_PLUGIN_ROOT}', repoRoot)}
-				: {...h})),
+			hooks: (Array.isArray(group.hooks) ? group.hooks : []).map((h) => ({
+				...h,
+				command: String(h.command || '').replaceAll('${CLAUDE_PLUGIN_ROOT}', repoRoot),
+			})),
 		}));
 	}
 	return entries;
 }
 
-// Identity for dedupe/removal: a command hook by its exact command string, a
-// prompt hook by its exact prompt text (prompt hooks carry no command).
-function hookKey(h) {
-	if (!h || typeof h !== 'object') return null;
-	if (typeof h.command === 'string' && h.command) return `cmd:${h.command}`;
-	if (h.type === 'prompt' && typeof h.prompt === 'string') return `prompt:${h.prompt}`;
-	return null;
-}
-
-function hookKeys(groups) {
-	const keys = new Set();
+function hookCommands(groups) {
+	const commands = new Set();
 	for (const group of groups || []) {
 		for (const h of (group && group.hooks) || []) {
-			const key = hookKey(h);
-			if (key) keys.add(key);
+			if (h && typeof h.command === 'string') commands.add(h.command);
 		}
 	}
-	return keys;
+	return commands;
 }
 
-// Additive merge: append our entries to each event array, dedupe by hook identity
-// (exact command string, or exact prompt text), never clobber foreign entries.
-// Writes only outside --dry-run.
+// Additive merge: append our entries to each event array, dedupe by exact command
+// string, never clobber foreign entries. Writes only outside --dry-run.
 function mergeHooksIntoSettings(settingsPath, entries, {dryRun} = {}) {
 	const settings = fs.existsSync(settingsPath) ? JSON.parse(fs.readFileSync(settingsPath, 'utf8')) : {};
 	if (!settings || typeof settings !== 'object' || Array.isArray(settings)) throw new Error('settings is not a JSON object');
@@ -211,16 +201,13 @@ function mergeHooksIntoSettings(settingsPath, entries, {dryRun} = {}) {
 	for (const [event, groups] of Object.entries(entries)) {
 		if (settings.hooks[event] === undefined) settings.hooks[event] = [];
 		if (!Array.isArray(settings.hooks[event])) throw new Error(`"hooks.${event}" is not an array`);
-		const have = hookKeys(settings.hooks[event]);
+		const have = hookCommands(settings.hooks[event]);
 		for (const group of groups) {
-			const fresh = group.hooks.filter((h) => {
-				const key = hookKey(h);
-				return key && !have.has(key);
-			});
+			const fresh = group.hooks.filter((h) => !have.has(h.command));
 			present += group.hooks.length - fresh.length;
 			if (!fresh.length) continue;
 			settings.hooks[event].push({...group, hooks: fresh});
-			for (const h of fresh) have.add(hookKey(h));
+			for (const h of fresh) have.add(h.command);
 			added += fresh.length;
 		}
 	}
@@ -231,8 +218,8 @@ function mergeHooksIntoSettings(settingsPath, entries, {dryRun} = {}) {
 	return {added, present, settingsPath};
 }
 
-// Inverse of the merge: drop exactly the hook entries whose identities match ours;
-// foreign entries and unrelated settings stay in place.
+// Inverse of the merge: drop exactly the hook entries whose command strings match
+// ours; foreign entries and unrelated settings stay in place.
 function removeHooksFromSettings(settingsPath, entries, {dryRun} = {}) {
 	if (!fs.existsSync(settingsPath)) return {removed: 0, settingsPath};
 	const settings = JSON.parse(fs.readFileSync(settingsPath, 'utf8'));
@@ -241,14 +228,11 @@ function removeHooksFromSettings(settingsPath, entries, {dryRun} = {}) {
 	let removed = 0;
 	for (const [event, groups] of Object.entries(entries)) {
 		if (!Array.isArray(hooks[event])) continue;
-		const ours = hookKeys(groups);
+		const ours = hookCommands(groups);
 		const kept = [];
 		for (const group of hooks[event]) {
 			const before = (group && group.hooks) || [];
-			const after = before.filter((h) => {
-				const key = hookKey(h);
-				return !(key && ours.has(key));
-			});
+			const after = before.filter((h) => !(h && typeof h.command === 'string' && ours.has(h.command)));
 			removed += before.length - after.length;
 			if (after.length === before.length) kept.push(group);
 			else if (after.length) kept.push({...group, hooks: after});
@@ -359,9 +343,8 @@ function uninstall(ctx) {
 		}
 	}
 
-	// Remove exactly the hook entries the installer merges (same hook identity:
-	// exact command string, or exact prompt text), leaving foreign hooks and other
-	// settings untouched.
+	// Remove exactly the hook entries the installer merges (same dedupe key: the
+	// exact command string), leaving foreign hooks and other settings untouched.
 	if (opts.hooks) {
 		try {
 			const entries = readHooksManifest(repoRoot);
@@ -492,4 +475,5 @@ module.exports = {
 	readHooksManifest,
 	mergeHooksIntoSettings,
 	removeHooksFromSettings,
+	hookCommands,
 };
