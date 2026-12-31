@@ -6,7 +6,7 @@ All notable changes to dw-agent-skills. This project follows semantic versioning
 
 ### Added
 
-- **POC: pre-edit scope-gate prompt hook.** `hooks/hooks.json` registers a `PreToolUse` prompt hook (`Edit|Write|MultiEdit`, timeout 10, `continueOnBlock`) that judges each edit from the hook input alone and blocks only high-confidence protected-configuration or check-weakening edits, feeding the reason back so the agent asks whose call it is. The installer merge/uninstall now dedupes prompt entries by prompt text, and the hook shape tests cover the prompt entry. This is a POC ahead of a possible org-wide rollout; `--no-hooks` skips it.
+- **POC: pre-edit scope-gate prompt hook.** `hooks/hooks.json` registers a `PreToolUse` prompt hook (`Edit|Write|MultiEdit`, timeout 10, `continueOnBlock`) that judges each edit from the hook input alone and blocks only high-confidence protected-configuration or check-weakening edits, feeding the reason back so the agent asks whose call it is. The hook shape tests cover the prompt entry. Delivered through the plugin store install; this is a POC ahead of a possible org-wide rollout.
 
 ### Changed
 

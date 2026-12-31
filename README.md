@@ -22,7 +22,8 @@ curl -fsSL https://raw.githubusercontent.com/davidweiss2-fp/dw-agent-skills/main
 ```
 
 Installed as a Claude Code plugin, the suite's hooks (knowledge auto-recall, runbook hint,
-handoff nudge, POC scope-gate prompt hook) wire automatically. A non-plugin install merges them into `settings.json`
+handoff nudge) wire automatically; the POC scope-gate prompt hook ships through the plugin
+install only. A non-plugin install merges the command hooks into `settings.json`
 additively; pass `--no-hooks` to skip. See [INSTALL.md](INSTALL.md) for details.
 
 ## Rule
