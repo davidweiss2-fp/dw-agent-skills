@@ -21,6 +21,7 @@ function flattenHooks(cfg) {
 		for (const entry of entries) {
 			assert.ok(Array.isArray(entry.hooks), `${event} entry has a hooks array`);
 			for (const h of entry.hooks) {
+				assert.ok(h.type === 'command' || h.type === 'prompt', `${event} hook type is command or prompt`);
 				out.push({event, matcher: entry.matcher, ...h});
 			}
 		}
@@ -49,8 +50,12 @@ describe('hooks/hooks.json shape', () => {
 		assert.deepEqual(Object.keys(config.hooks).sort(), [...EVENTS].sort());
 	});
 
-	it('routes every event through the dw-hook dispatcher', () => {
-		for (const {command} of flattenCommands(config)) {
+	it('routes every command hook through the dw-hook dispatcher', () => {
+		const cmds = flattenCommands(config);
+		for (const event of ['SessionStart', 'PreCompact']) {
+			assert.ok(cmds.some((h) => h.event === event), `${event} has a dispatcher command hook`);
+		}
+		for (const {command} of cmds) {
 			assert.match(command, /bin\/dw-hook\.js/, command);
 		}
 	});

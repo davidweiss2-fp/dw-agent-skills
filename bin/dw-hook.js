@@ -3,7 +3,8 @@
 
 // dw-hook.js - the single dispatcher behind every dw plugin hook event.
 //
-// hooks/hooks.json wires only the two events that earn their tokens:
+// hooks/hooks.json wires two events to this dispatcher - the ones that earn
+// their tokens (the POC scope-gate prompt hook runs outside the dispatcher):
 //   SessionStart - knowledge indexes, once per session.
 //   PreCompact   - handoff nudge, only when the session is about to be summarized.
 // The dispatcher still handles the other events (prompt recall, runbook hint,

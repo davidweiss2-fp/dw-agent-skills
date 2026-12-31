@@ -63,14 +63,19 @@ gate accepts that cost on edits only, as the POC question. PreCompact has no
   `~/.claude/settings.json` additively: it appends to each event array, dedupes by hook
   identity (exact command string, or exact prompt text for prompt hooks), and never
   touches foreign entries.
-- **Cursor / Codex / Windsurf** - no settings-file hooks today; the installer prints the manual
+- **Cursor / Codex / Windsurf** - no Cursor settings-file hooks today; the installer prints the manual
   wiring docs (`dw-knowledge-skill/references/recall-hook.md`,
-  `dw-runbook-skill/references/hook.md`, and the nudge script path). For the POC scope
-  gate in Cursor, add a `preToolUse` prompt hook (matcher `Write`, `timeout: 10`,
-  `failClosed: false`) to `~/.cursor/hooks.json` with the same policy text as the
-  `PreToolUse` entry in `hooks/hooks.json`; Cursor prompt hooks return the same
-  `{ok, reason}` decision and a block arrives as deny-with-reason. Keep the two prompt
-  texts in sync.
+  `dw-runbook-skill/references/hook.md`, and the nudge script path). Cursor also loads
+  Claude hooks from `~/.claude/settings.json` when third-party imports are enabled
+  (Settings → Agents → Third-Party Imports), and `.cursor/hooks.json` takes priority
+  over them, so a settings-merged scope gate already runs in Cursor - do not hand-wire
+  it there as well. Hand-wire a `preToolUse` prompt hook (matcher `Write`, `timeout: 10`,
+  `failClosed: false`) only when imports are off or the entry is absent, with the same
+  policy text as the `PreToolUse` entry in `hooks/hooks.json`; Cursor prompt hooks
+  return the same `{ok, reason}` decision and a block arrives as deny-with-reason.
+  Crashes and timeouts allow the edit, but a malformed model response blocks it:
+  permission hooks fail closed on invalid output even with `failClosed: false`. Keep
+  the prompt texts in sync.
 
 Pass `--no-hooks` to skip wiring. `--uninstall` removes exactly the entries the installer added.
 

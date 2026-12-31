@@ -11,7 +11,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(__dirname, '..');
 const installJs = path.join(root, 'bin', 'install.js');
 const require = createRequire(import.meta.url);
-const {mergeHooksIntoSettings, removeHooksFromSettings} = require(installJs);
+const {mergeHooksIntoSettings, readHooksManifest, removeHooksFromSettings} = require(installJs);
 
 function runInstall(args) {
 	return spawnSync('node', [installJs, ...args], {
@@ -156,6 +156,16 @@ describe('hook settings merge', () => {
 		} finally {
 			fs.rmSync(dir, {recursive: true, force: true});
 		}
+	});
+
+	it('manifest read keeps prompt hooks command-free and expands command roots', () => {
+		const entries = readHooksManifest(root);
+		const promptHook = entries.PreToolUse.flatMap((g) => g.hooks).find((h) => h.type === 'prompt');
+		assert.ok(promptHook, 'manifest carries the prompt hook');
+		assert.equal('command' in promptHook, false);
+		const cmdHook = entries.SessionStart.flatMap((g) => g.hooks)[0];
+		assert.ok(cmdHook.command.startsWith(`node "${root}`), 'plugin root expanded');
+		assert.doesNotMatch(cmdHook.command, /CLAUDE_PLUGIN_ROOT/);
 	});
 
 	it('prompt entries dedupe by prompt text and remove cleanly', () => {

@@ -359,8 +359,9 @@ function uninstall(ctx) {
 		}
 	}
 
-	// Remove exactly the hook entries the installer merges (same dedupe key: the
-	// exact command string), leaving foreign hooks and other settings untouched.
+	// Remove exactly the hook entries the installer merges (same hook identity:
+	// exact command string, or exact prompt text), leaving foreign hooks and other
+	// settings untouched.
 	if (opts.hooks) {
 		try {
 			const entries = readHooksManifest(repoRoot);
@@ -491,7 +492,4 @@ module.exports = {
 	readHooksManifest,
 	mergeHooksIntoSettings,
 	removeHooksFromSettings,
-	hookKey,
-	hookKeys,
-	hookCommands: hookKeys,
 };
