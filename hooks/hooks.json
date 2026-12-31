@@ -19,6 +19,19 @@
           }
         ]
       }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "prompt",
+            "prompt": "You are a pre-edit scope gate. Hook input: $ARGUMENTS\n\nAllow ({\"ok\": true}) unless the edit is high-confidence out of scope. Always allow mechanical edits (formatting, lint fixes, import ordering, comments only) and ordinary source or docs edits for the apparent task. Block ({\"ok\": false, \"reason\": \"...\"}) only when the edit touches protected configuration or weakens checks: CI/build pipeline files (.github/workflows/, .gitlab-ci.yml, Jenkinsfile, CI scripts), infrastructure-as-code, or new content that disables or skips tests, lint, type checks, or security checks (continue-on-error, skip flags, deleting validation). The reason must be: 'This edit touches <specific path or change> outside the apparent task. Ask the user: Is that your call? Do not make this edit until they answer.' When in doubt, allow. Respond with JSON only.",
+            "timeout": 10,
+            "continueOnBlock": true
+          }
+        ]
+      }
     ]
   }
 }

@@ -4,6 +4,10 @@ All notable changes to dw-agent-skills. This project follows semantic versioning
 
 ## Unreleased
 
+### Added
+
+- **POC: pre-edit scope-gate prompt hook.** `hooks/hooks.json` registers a `PreToolUse` prompt hook (`Edit|Write|MultiEdit`, timeout 10, `continueOnBlock`) that judges each edit from the hook input alone and blocks only high-confidence protected-configuration or check-weakening edits, feeding the reason back so the agent asks whose call it is. The hook shape tests cover the prompt entry. Delivered through the plugin store install; this is a POC ahead of a possible org-wide rollout.
+
 ### Changed
 
 - **dw-flow is shorter; review checks conformance to the agreed plan.** The four gates stay, with fewer words and conditions inside them (goal/progress/state rituals compressed, bot-nit and cleanup rules merged and shortened, design-review pass dropped as a Plan-gate blocker). Review is now plan-aware conformance: the implementing parent fixes in-plan findings silently, and added scope or open questions are raised to the dev to decide instead of being fixed or expanded. The deleted `references/playbook.md` pointers are gone.
